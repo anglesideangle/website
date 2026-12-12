@@ -419,7 +419,7 @@ an arbitrary dev image, and works regardless of whether the user has installed
 Nix on their machine.
 
 I made an experimental cli called
-[YADT](https://github.com/AngleSideAngle/YADT/tree/main) (Yet Another Developer
+[YADT](https://github.com/anglesideangle/YADT/tree/main) (Yet Another Developer
 Tool) as a proof of concept, and it does indeed work. However, discovering Nix
 also led to me no longer wanting to develop inside containers in the first
 place. Comparing the two solutions to installing packages, the way Nix works

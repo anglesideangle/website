@@ -4,7 +4,7 @@ import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 
 export default defineConfig({
-  site: "https://anglesideangle.github.io",
+  site: "https://asap.systems",
   integrations: [mdx(), sitemap()],
 
   markdown: {
