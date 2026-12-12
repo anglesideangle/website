@@ -4,92 +4,96 @@
   outputs =
     { self, nixpkgs }:
     let
-      systems = [
-        "x86_64-linux"
-        "aarch64-linux"
-        "aarch64-darwin"
-        "x86_64-darwin"
-      ];
-      forAllSystems = nixpkgs.lib.genAttrs systems;
-      perSystem =
-        system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-        in
-        rec {
-          devShell = pkgs.mkShell {
-            packages = [ pkgs.nodejs_24 ];
+      website =
+        {
+          lib,
+          buildNpmPackage,
+          nodejs_24,
+        }:
+        buildNpmPackage {
+          pname = "website";
+          version = "0.0.1";
+
+          src = lib.fileset.toSource {
+            root = ./.;
+            fileset = lib.fileset.unions [
+              ./astro.config.mjs
+              ./package.json
+              ./package-lock.json
+              ./tsconfig.json
+              ./public
+              ./src
+            ];
           };
 
-          npmDeps = pkgs.fetchNpmDeps {
-            pname = "website";
-            version = "0.0.1";
-            src = self;
-            hash = "sha256-BmWWjMKbO8j33J6IpmG8XNKRNLVFgC3m42gCmZrVyI8=";
-          };
+          nodejs = nodejs_24;
+          npmDepsHash = "sha256-7DhLvSqbEwJHMno2qlwKcptm/ff7onico5sL1oUvK+Q=";
 
-          nodeModules = pkgs.buildNpmPackage {
-            pname = "website-node-modules";
-            version = "0.0.1";
-            src = self;
-            nodejs = pkgs.nodejs_24;
-            inherit npmDeps;
-            dontNpmBuild = true;
-            installPhase = ''
-              runHook preInstall
-              mkdir -p $out
-              cp -a node_modules $out/node_modules
-              runHook postInstall
-            '';
-          };
+          env.ASTRO_TELEMETRY_DISABLED = "1";
 
-          website = pkgs.buildNpmPackage {
-            pname = "website";
-            version = "0.0.1";
-            src = self;
-            nodejs = pkgs.nodejs_24;
-            inherit npmDeps;
-            ASTRO_TELEMETRY_DISABLED = "1";
-            installPhase = ''
-              runHook preInstall
-              mkdir -p $out
-              cp -a dist/. $out/
-              runHook postInstall
-            '';
-          };
-
-          devApp = {
-            type = "app";
-            program = toString (
-              pkgs.writeShellScript "website-dev" ''
-                set -euo pipefail
-
-                if [ ! -f package.json ]; then
-                  echo "error: run this from the website project root (cd into the repo, then nix run .)" >&2
-                  exit 1
-                fi
-
-                stamp=node_modules/.nix-store-path
-                if [ ! -d node_modules ] || { [ -f "$stamp" ] && [ "$(cat "$stamp")" != "${nodeModules}" ]; }; then
-                  rm -rf node_modules
-                  cp -a ${nodeModules}/node_modules ./node_modules
-                  printf %s "${nodeModules}" > "$stamp"
-                fi
-
-                export PATH="${pkgs.coreutils}/bin:${pkgs.nodejs_24}/bin:$PATH"
-                exec ./node_modules/.bin/astro dev "$@"
-              ''
-            );
-          };
+          installPhase = ''
+            runHook preInstall
+            mkdir -p $out
+            cp -a dist/. $out/
+            runHook postInstall
+          '';
         };
     in
     {
-      devShells = forAllSystems (system: (perSystem system).devShell);
-      packages = forAllSystems (system: {
-        default = (perSystem system).website;
-      });
-      apps = forAllSystems (system: {
-        default = (perSystem system).devApp;
-      });
+      packages = builtins.mapAttrs (system: pkgs: {
+        website = pkgs.callPackage website { };
+        default = self.packages.${system}.website;
+      }) nixpkgs.legacyPackages;
+
+      devShells = builtins.mapAttrs (system: pkgs: {
+        default = pkgs.mkShellNoCC {
+          packages = [
+            pkgs.nodejs_24
+            pkgs.nixfmt
+            pkgs.prettier
+            pkgs.nil
+          ];
+        };
+      }) nixpkgs.legacyPackages;
+
+      formatter = builtins.mapAttrs (
+        system: pkgs:
+        pkgs.treefmt.withConfig {
+          runtimeInputs = [
+            pkgs.nixfmt
+            pkgs.prettier
+          ];
+          settings = {
+            global = {
+              excludes = [
+                "flake.lock"
+                "package-lock.json"
+              ];
+            };
+            formatter = {
+              nix = {
+                command = "nixfmt";
+                includes = [ "*.nix" ];
+              };
+              web = {
+                command = "prettier";
+                options = [ "--write" ];
+                includes = [
+                  "*.md"
+                  "*.mdx"
+                  "*.html"
+                  "*.css"
+                  "*.js"
+                  "*.mjs"
+                  "*.json"
+                  "*.ts"
+                  "*.yml"
+                  "*.yaml"
+                ];
+              };
+            };
+          };
+        }
+      ) nixpkgs.legacyPackages;
     };
 }

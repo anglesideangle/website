@@ -1,10 +1,9 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
-import Prose from '../components/Prose.astro';
 
 export interface Props {
-  title: string;
-  description: string;
+	title: string;
+	description: string;
 }
 
 const { title, description } = Astro.props;
@@ -14,12 +13,11 @@ const { title, description } = Astro.props;
 	<head>
 		<BaseHead title={title} description={description} />
 	</head>
-	<body class="dark:bg-[#101216]">
-		<main class="flex justify-center">
-      <Prose>
-        <slot />
-      </Prose>
+	<body>
+		<main>
+			<article>
+				<slot />
+			</article>
 		</main>
-    <!-- <Footer /> -->
 	</body>
 </html>

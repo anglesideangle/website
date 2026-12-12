@@ -11,15 +11,38 @@ const posts = postCollection
   .slice(0, n ?? postCollection.length);
 ---
 
-	<section>
-			{
-				posts.map((post) => (
-						<a href={`/blog/${post.id}/`}>
-							<h4 class="title">{post.data.title}</h4>
-							<p class="date">
-								<FormattedDate date={post.data.pubDate} />
-							</p>
-						</a>
-				))
-			}
-	</section>
+<section class="post-list">
+<ul>
+  {
+    posts.map((post) => (
+      <li>
+      <article>
+        <a href={`/blog/${post.id}/`}>
+          <span class="title">{post.data.title}</span>
+          <FormattedDate date={post.data.pubDate} />
+        </a>
+      </article>
+      </li>
+    ))
+  }
+</ul>
+</section>
+
+<style>
+  .title {
+    display: block;
+  }
+  .post-list ul {
+    list-style: none;
+    padding: 0;
+  }
+  .post-list li {
+    margin-block: 1rem;
+  }
+  .post-list a {
+    text-decoration: none;
+  }
+  .post-list a:hover .title {
+    text-decoration: underline;
+  }
+</style>

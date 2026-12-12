@@ -11,14 +11,21 @@ segments.forEach(segment => {
 });
 ---
 
-<!-- maybe vibe coding isn't that bad... -->
-<nav aria-label="Navigation Path" class="mb-4">
+<nav aria-label="Breadcrumb" class="breadcrumb">
   {breadcrumb.map((crumb, index) => (
     <>
-      <a href={crumb.url}>{crumb.label}</a>
-      {/* Render a separator if this isn’t the last item */}
-      {index < breadcrumb.length - 1 && <span class="ml-1 mr-1">/</span>}
+      <a href={crumb.url} aria-current={index === breadcrumb.length - 1 ? 'page' : undefined}>{crumb.label}</a>
+      {index < breadcrumb.length - 1 && <span class="sep" aria-hidden="true">/</span>}
     </>
   ))}
 </nav>
 
+<style>
+  .breadcrumb {
+    margin-block: 1rem;
+    font-size: 0.875rem;
+  }
+  .sep {
+    margin-inline: 0.4rem;
+  }
+</style>
